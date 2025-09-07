@@ -126,11 +126,19 @@ dnf group install sound-and-video -y
 dnf update @multimedia --setopt="install_weak_deps=False" --exclude=PackageKit-gstreamer-plugin -y
 dnf update @sound-and-video -y
 
+dnf install -y ffmpeg-libs libva libva-utils
+# for NVIDIA,
+dnf install -y nvidia-vaapi-driver
+
 # Install Hardware Accelerated Codecs for AMD GPUs. This improves video playback and encoding performance on systems with AMD graphics.
 color_echo "yellow" "Installing AMD Hardware Accelerated Codecs..."
 dnf swap mesa-va-drivers mesa-va-drivers-freeworld -y
 dnf swap mesa-vdpau-drivers mesa-vdpau-drivers-freeworld -y
-# dnf install mesa-dri-drivers mesa-vulkan-drivers vulkan-loader mesa-libGLU -y
+dnf swap mesa-va-drivers.i686 mesa-va-drivers-freeworld.i686 -y
+dnf swap mesa-vdpau-drivers.i686 mesa-vdpau-drivers-freeworld.i686 -y
+dnf install mesa-dri-drivers mesa-vulkan-drivers vulkan-loader mesa-libGLU -y
+
+
 
 
 # App Installation
@@ -174,25 +182,10 @@ gpgkey=https://gitlab.com/paulcarroty/vscodium-deb-rpm-repo/-/raw/master/pub.gpg
 metadata_expire=1h" | sudo tee -a /etc/yum.repos.d/vscodium.repo
 dnf install -y codium
 color_echo "green" "VSCodium installed successfully."
-color_echo "yellow" "Installing Docker..."
-dnf remove -y docker docker-client docker-client-latest docker-common docker-latest docker-latest-logrotate docker-logrotate docker-selinux docker-engine-selinux docker-engine --noautoremove
-dnf -y install dnf-plugins-core
-if command -v dnf4 &>/dev/null; then
-  dnf4 config-manager --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
-else
-  dnf config-manager --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
-fi
-dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-systemctl enable --now docker
-systemctl enable --now containerd
-groupadd docker
-usermod -aG docker $ACTUAL_USER
-rm -rf $ACTUAL_HOME/.docker
-echo "Docker installed successfully. Please log out and back in for the group changes to take effect."
-color_echo "green" "Docker installed successfully."
-# Note: Docker group changes will take effect after logging out and back in
+
 color_echo "yellow" "Installing Podman..."
-dnf install -y podman
+dnf install -y podman podman-compose podman-docker
+flatpak install flathub io.podman_desktop.PodmanDesktop
 color_echo "green" "Podman installed successfully."
 color_echo "yellow" "Installing Zsh and Oh My Zsh..."
 dnf install -y zsh
@@ -212,9 +205,9 @@ color_echo "green" "Zsh and Oh My Zsh installed successfully."
 color_echo "yellow" "Installing VLC..."
 flatpak install -y flathub org.videolan.VLC
 color_echo "green" "VLC installed successfully."
-color_echo "yellow" "Installing Stremio..."
-flatpak install -y flathub com.stremio.Stremio
-color_echo "green" "Stremio installed successfully."
+color_echo "yellow" "Installing Handbrake..."
+flatpak install flathub fr.handbrake.ghb
+color_echo "green" "Handbrake installed successfully."
 color_echo "yellow" "Installing FreeTube..."
 flatpak install -y flathub io.freetubeapp.FreeTube
 color_echo "green" "FreeTube installed successfully."
@@ -229,18 +222,38 @@ color_echo "green" "Flatseal installed successfully."
 color_echo "yellow" "Installing Extension Manager..."
 flatpak install -y flathub com.mattjakeman.ExtensionManager
 color_echo "green" "Extension Manager installed successfully."
+color_echo "yellow" "Installing Fuse..."
+sudo dnf install -y fuse libfuse2
+color_echo "green" "Fuse installed successfully."
 color_echo "yellow" "Installing Gear Lever..."
 flatpak install -y flathub it.mijorus.gearlever
 color_echo "green" "Gear Lever installed successfully."
-
+color_echo "yellow" "Installing Waydroid..."
+dnf install waydroid
+color_echo "green" "Waydroid installed successfully."
 
 # Customization
 
 
 # Custom user-defined commands
-# Custom user-defined commands
-echo "Created with ❤️ for Open Source"
+# Disable gnome software from startup apps
+sudo rm /etc/xdg/autostart/org.gnome.Software.desktop
+# Faster boot
+sudo systemctl disable NetworkManager-wait-online.service
+# remove firefox home
+sudo rm -f /usr/lib64/firefox/browser/defaults/preferences/firefox-redhat-default-prefs.js
+# Clean package cache
+dnf clean all
+# Remove orphaned packages
+dnf autoremove -y
 
+color_echo "yellow" "Setting Couldflare DNS"
+sudo mkdir -p '/etc/systemd/resolved.conf.d' && sudo -e '/etc/systemd/resolved.conf.d/99-dns-over-tls.conf'
+
+[Resolve]
+DNS=1.1.1.2#security.cloudflare-dns.com 1.0.0.2#security.cloudflare-dns.com 2606:4700:4700::1112#security.cloudflare-dns.com 2606:4700:4700::1002#security.cloudflare-dns.com
+DNSOverTLS=yes
+color_echo "green" "Setup DNS successfully."
 
 # Before finishing, ensure we're in a safe directory
 cd /tmp || cd $ACTUAL_HOME || cd /
