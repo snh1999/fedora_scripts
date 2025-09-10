@@ -134,7 +134,7 @@ system_setup() {
 # ==============================
 install_apps() {
     color_echo "yellow" "Installing essential tools..."
-    dnf_install htop tmux fastfetch unzip unrar git wget curl gnome-tweaks waydroid wireshark distrobox fuse neovim bat
+    dnf_install htop tmux fastfetch unzip unrar git wget curl gnome-tweaks waydroid distrobox fuse neovim bat
     
     flatpak_install com.mattjakeman.ExtensionManager
     flatpak_install com.github.tchx84.Flatseal
@@ -156,7 +156,7 @@ install_apps() {
     flatpak_install com.bitwarden.desktop
 
     color_echo "yellow" "Installing development tools..."
-    dnf_install podman podman-compose podman-docker pipx golang groovy java-devel nodejs yarnpkg
+    dnf_install podman podman-compose podman-docker pipx golang groovy java-devel nodejs yarnpkg rust cargo
     mkdir "$ACTUAL_HOME/.npm-global"
     npm config set prefix '$ACTUAL_HOME/.npm-global'
     append_if_missing "export PATH=~/.npm-global/bin:$PATH" "$ACTUAL_HOME/.profile"
@@ -182,7 +182,7 @@ gnome_settings(){
 }
 
 # ==============================
-# 🧠 Zsh, Starship, Plugins
+# 🧠 Zsh, fish, Plugins, Cli
 # ==============================
 setup_zsh() {
    color_echo "yellow" "Installing Zsh and configuring for user: $ACTUAL_USER"
@@ -239,10 +239,9 @@ setup_cli() {
         brew install carapace
     '
    sudo -u "$ACTUAL_USER" sh -c "$(curl -fsSL https://starship.rs/install.sh)" -- -y
-   sudo -u "$ACTUAL_USER" curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
    
     append_if_missing 'eval "$(starship init zsh)"' "$ZSHRC"
-    append_if_missing 'eval "$(starship init bash)"' "BASHRC"
+    append_if_missing 'eval "$(starship init bash)"' "$BASHRC"
     append_if_missing 'starship init fish | source' "$FISH_CONF"
     
     # Setup zoxide and atuin in user rc files
@@ -398,9 +397,9 @@ log_message "Script started"
 #setup_zsh
 setup_cli
 # install_fonts
-configure_dns
-cleanup_system
-gnome_settings
+#configure_dns
+#cleanup_system
+#gnome_settings
 
 log_message "Setup complete"
 color_echo "green" "All steps completed. Enjoy your Fedora Workstation!"
