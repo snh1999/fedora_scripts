@@ -111,6 +111,7 @@ clear_user_cache() {
     if [ -d "$ACTUAL_HOME/.cache" ]; then
         find "$ACTUAL_HOME/.cache" -type f -delete
         find "$ACTUAL_HOME/.cache" -type d -empty -delete
+        rm -rf "$(brew --cache)"
     fi
     handle_error "Failed to clear user cache"
 }
@@ -136,44 +137,10 @@ update_system() {
     handle_error "Failed to update the system"
 }
 
-# Main menu
-while true; do
-    echo ""
-    echo "Please choose a cleanup option:"
-    echo "1) Remove old kernels"
-    echo "2) Clear DNF cache"
-    echo "3) Remove orphaned packages"
-    echo "4) Clear user cache"
-    echo "5) Clear systemd journal logs"
-    echo "6) Clear temporary files"
-    echo "7) Update system"
-    echo "8) Perform all cleanup tasks"
-    echo "9) Exit"
-    read -p "Enter your choice (1-9): " choice
-
-    case $choice in
-        1) remove_old_kernels ;;
-        2) clear_dnf_cache ;;
-        3) remove_orphaned_packages ;;
-        4) clear_user_cache ;;
-        5) clear_journal_logs ;;
-        6) clear_temp_files ;;
-        7) update_system ;;
-        8)
-            remove_old_kernels
-            clear_dnf_cache
-            remove_orphaned_packages
-            clear_user_cache
-            clear_journal_logs
-            clear_temp_files
-            update_system
-            ;;
-        9) 
-            color_echo "blue" "Exiting system cleanup script."
-            exit 0
-            ;;
-        *)
-            color_echo "red" "Invalid option. Please try again."
-            ;;
-    esac
-done
+remove_old_kernels
+clear_dnf_cache
+remove_orphaned_packages
+clear_user_cache
+clear_journal_logs
+clear_temp_files
+update_system
