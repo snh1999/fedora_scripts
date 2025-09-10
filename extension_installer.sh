@@ -1,39 +1,21 @@
 #!/bin/bash
 
-# Array of extensions with UUIDs and URLs
-EXTENSIONS=(
-    "dash-to-dock@micxgx.gmail.com https://github.com/micheleg/dash-to-dock/releases/download/extensions.gnome.org-v92/dash-to-dock@micxgx.gmail.com.zip"
-    # Add more extensions here
-)
+pipx ensurepath
+pipx install gnome-extensions-cli --system-site-packages
 
-# Create a temporary directory
-TEMP_DIR=$(mktemp -d)
-cd $TEMP_DIR
+# Turn off default Ubuntu extensions
+gnome-extensions disable apps-menu@gnome-shell-extensions.gcampax.github.com
+gnome-extensions disable background-logo@fedorahosted.org
 
-# Loop through each extension
-for EXTENSION in "${EXTENSIONS[@]}"; do
-    # Extract UUID and URL from the current extension entry
-    EXTENSION_UUID=$(echo $EXTENSION | awk '{print $1}')
-    EXTENSION_URL=$(echo $EXTENSION | awk '{print $2}')
-    
-    echo "Installing extension $EXTENSION_UUID from $EXTENSION_URL"
-    
-    # Download the extension zip file
-    wget $EXTENSION_URL -O extension.zip
-    
-    # Extract the extension
-    unzip extension.zip -d $EXTENSION_UUID
-    
-    # Move the extension to the GNOME extensions directory
-    mv $EXTENSION_UUID ~/.local/share/gnome-shell/extensions/
-    
-    # Enable the extension
-    gnome-extensions enable $EXTENSION_UUID
-done
+# Install new extensions
+gext install just-perfection-desktop@just-perfection
+gext install blur-my-shell@aunetx
+gext install space-bar@luchrioh
+gext install AlphabeticalAppGrid@stuarthayhurst
+gext install dash-to-panel@jderose9.github.com
+gext install gsconnect@andyholmes.github.io
+gext install internetSpeedMeter@alshakib.dev
+gext install space-bar@luchrioh
+gext install clipboard-indicator@tudmotu.com
 
-# Clean up temporary directory
-cd ~
-rm -rf $TEMP_DIR
-
-# Restart GNOME Shell (optional, usually needed to apply changes)
-notify-send -t 5000 "Extension Installed" "Please logout and log back in again for the changes to take effect"
+pipx uninstall gnome-extensions-cli
