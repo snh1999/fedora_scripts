@@ -1,5 +1,5 @@
 #!/bin/bash
-# Refactored "Fedora Things To Do!" Post-Install Script: 
+# Refactored "Fedora Things To Do!" Post-Install Script:
 
 # ==============================
 # 🚨 Root Privilege Check
@@ -26,11 +26,11 @@ color_echo() {
     local color="$1"
     local text="$2"
     case "$color" in
-        red) echo -e "\033[0;31m$text\033[0m" ;;
-        green) echo -e "\033[0;32m$text\033[0m" ;;
-        yellow) echo -e "\033[1;33m$text\033[0m" ;;
-        blue) echo -e "\033[0;34m$text\033[0m" ;;
-        *) echo "$text" ;;
+    red) echo -e "\033[0;31m$text\033[0m" ;;
+    green) echo -e "\033[0;32m$text\033[0m" ;;
+    yellow) echo -e "\033[1;33m$text\033[0m" ;;
+    blue) echo -e "\033[0;34m$text\033[0m" ;;
+    *) echo "$text" ;;
     esac
 }
 
@@ -73,7 +73,7 @@ append_if_missing() {
         color_echo "yellow" "$file did not exist. Created new file."
     fi
     if ! grep -Fxq "$line" "$file"; then
-        echo "$line" >> "$file"
+        echo "$line" >>"$file"
         color_echo "green" "Added '$line' to $file"
     else
         color_echo "yellow" "'$line' already exists in $file"
@@ -83,13 +83,19 @@ append_if_missing() {
 # 📦 Install Helpers
 # ==============================
 dnf_install() {
-    dnf install -y "$@" || { color_echo "red" "DNF install failed: $*"; exit 1; }
+    dnf install -y "$@" || {
+        color_echo "red" "DNF install failed: $*"
+        exit 1
+    }
 }
 
 flatpak_install() {
     local package="$1"
     color_echo "yellow" "Installing $package via Flatpak..."
-    flatpak install -y flathub "$package" || { color_echo "red" "Flatpak install failed: $package"; exit 1; }
+    flatpak install -y flathub "$package" || {
+        color_echo "red" "Flatpak install failed: $package"
+        exit 1
+    }
     color_echo "green" "$package installed successfully."
 }
 
@@ -98,16 +104,16 @@ flatpak_install() {
 # ==============================
 system_setup() {
     color_echo "blue" "Upgrading system..."
-    sudo dnf config-manager --save --setopt='*'.skip_if_unavailable=true
+    sudo dnf config-manager --setopt='*'.skip_if_unavailable=true
     sudo dnf clean all
-    sudo dnf --refresh update
+    sudo dnf --refresh update -y
     dnf upgrade -y
 
     color_echo "yellow" "Configuring DNF..."
     backup_file "/etc/dnf/dnf.conf"
     append_if_missing 'max_parallel_downloads=10' '/etc/dnf/dnf.conf'
     append_if_missing 'fastestmirror=True' '/etc/dnf/dnf.conf'
-    
+
     dnf_install dnf-plugins-core dnf-automatic
 
     sed -i 's/apply_updates = no/apply_updates = yes/' /etc/dnf/automatic.conf
@@ -122,7 +128,7 @@ system_setup() {
     dnf_install https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
     dnf_install https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
     dnf update @core -y
-    
+
     color_echo "yellow" "Updating settings..."
     rm /etc/xdg/autostart/org.gnome.Software.desktop
     systemctl disable NetworkManager-wait-online.service
@@ -135,13 +141,12 @@ system_setup() {
 install_apps() {
     color_echo "yellow" "Installing essential tools..."
     dnf_install htop tmux fastfetch unzip unrar git wget curl gnome-tweaks waydroid distrobox fuse neovim bat
-    
+
     flatpak_install com.mattjakeman.ExtensionManager
     flatpak_install com.github.tchx84.Flatseal
     flatpak_install io.missioncenter.MissionCenter
     flatpak_install fr.handbrake.ghb
     flatpak_install org.videolan.VLC
-
 
     color_echo "yellow" "Installing browsers..."
     flatpak_install com.brave.Browser
@@ -153,22 +158,21 @@ install_apps() {
     color_echo "yellow" "Installing productivity tools..."
     flatpak_install io.github.kolunmi.Bazaar
     flatpak_install md.obsidian.Obsidian
-    flatpak_install com.bitwarden.desktop
 
     color_echo "yellow" "Installing development tools..."
-    dnf_install podman podman-compose podman-docker pipx golang groovy java-devel nodejs yarnpkg rust cargo
+    dnf_install podman podman-compose podman-docker pipx golang java-devel nodejs yarnpkg rust cargo
     mkdir "$ACTUAL_HOME/.npm-global"
     npm config set prefix '$ACTUAL_HOME/.npm-global'
     append_if_missing "export PATH=~/.npm-global/bin:$PATH" "$ACTUAL_HOME/.profile"
     source "$ACTUAL_HOME/.profile"
-    npm install -g bun 
+    npm install -g bun
     flatpak_install io.podman_desktop.PodmanDesktop
     flatpak_install com.ranfdev.DistroShelf
     flatpak_install io.github.flattool.Warehouse
     flatpak_install it.mijorus.gearlever
 }
 
-gnome_settings(){    
+gnome_settings() {
     sudo firewall-cmd --permanent --zone=public --add-service=kdeconnect
     gsettings set org.gnome.desktop.interface show-battery-percentage true
     gsettings set org.gnome.desktop.interface enable-animations false
@@ -185,31 +189,31 @@ gnome_settings(){
 # 🧠 Zsh, fish, Plugins, Cli
 # ==============================
 setup_zsh() {
-   color_echo "yellow" "Installing Zsh and configuring for user: $ACTUAL_USER"
-   dnf_install -y zsh fish
-   sudo -u "$ACTUAL_USER" sh -c "RUNZSH=no CHSH=no $(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" --unattended
-   # chsh -s "/usr/bin" "$ACTUAL_USER"
+    color_echo "yellow" "Installing Zsh and configuring for user: $ACTUAL_USER"
+    dnf_install -y zsh fish
+    sudo -u "$ACTUAL_USER" sh -c "RUNZSH=no CHSH=no $(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" --unattended
+    #chsh -s $(which zsh) $ACTUAL_USER
 
-   # Plugin directories
-   ZSH_PLUGINS="${ACTUAL_HOME}/.oh-my-zsh/custom/plugins"
-   # Clone Zsh plugins (as actual user, into their own home)
-   sudo -u "$ACTUAL_USER" git clone https://github.com/zsh-users/zsh-autosuggestions "${ZSH_PLUGINS}/zsh-autosuggestions"
-   sudo -u "$ACTUAL_USER" git clone https://github.com/marlonrichert/zsh-autocomplete.git "${ZSH_PLUGINS}/zsh-autocomplete"
-   sudo -u "$ACTUAL_USER" git clone https://github.com/zsh-users/zsh-syntax-highlighting.git "${ZSH_PLUGINS}/zsh-syntax-highlighting"
-   
-   # Update .zshrc plugin list (replace or patch plugins line)
-   sed -i 's/^plugins=.*/plugins=(dnf aliases git zsh-autosuggestions zsh-autocomplete z zsh-syntax-highlighting)/' "$ZSHRC"
-   
-   color_echo "green" "Zsh, Oh My Zsh and plugins configured successfully."
+    # Plugin directories
+    ZSH_PLUGINS="${ACTUAL_HOME}/.oh-my-zsh/custom/plugins"
+    # Clone Zsh plugins (as actual user, into their own home)
+    sudo -u "$ACTUAL_USER" git clone https://github.com/zsh-users/zsh-autosuggestions "${ZSH_PLUGINS}/zsh-autosuggestions"
+    sudo -u "$ACTUAL_USER" git clone https://github.com/marlonrichert/zsh-autocomplete.git "${ZSH_PLUGINS}/zsh-autocomplete"
+    sudo -u "$ACTUAL_USER" git clone https://github.com/zsh-users/zsh-syntax-highlighting.git "${ZSH_PLUGINS}/zsh-syntax-highlighting"
+
+    # Update .zshrc plugin list (replace or patch plugins line)
+    sed -i 's/^plugins=.*/plugins=(dnf aliases git zsh-autosuggestions zsh-autocomplete z zsh-syntax-highlighting)/' "$ZSHRC"
+
+    color_echo "green" "Zsh, Oh My Zsh and plugins configured successfully."
 }
 
 setup_cli() {
     color_echo "yellow" "Installing CLI tools and Homebrew..."
-    
+
     sudo -u "$ACTUAL_USER" git clone "https://github.com/snh1999/lazyvim" "$ACTUAL_HOME/.config/nvim"
-    
-    dnf_install procps-ng curl file 
-    
+
+    dnf_install procps-ng curl file
+
     # Install Homebrew if not installed
     if [ ! -d "/home/linuxbrew/.linuxbrew" ]; then
         sudo -u "$ACTUAL_USER" /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || {
@@ -220,13 +224,12 @@ setup_cli() {
     else
         color_echo "yellow" "Homebrew already installed."
     fi
-    
+
     # Setup shell environment
     append_if_missing 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' "$ZSHRC"
     append_if_missing 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' "$BASHRC"
     append_if_missing 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' "$FISH_CONF"
 
-    
     # Run brew commands as actual user
     sudo -u "$ACTUAL_USER" bash -c '
         eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
@@ -238,20 +241,21 @@ setup_cli() {
         brew install starship
         brew install carapace
     '
-   sudo -u "$ACTUAL_USER" sh -c "$(curl -fsSL https://starship.rs/install.sh)" -- -y
-   
+    sudo -u "$ACTUAL_USER" sh -c "$(curl -fsSL https://starship.rs/install.sh)" -- -y
+
     append_if_missing 'eval "$(starship init zsh)"' "$ZSHRC"
     append_if_missing 'eval "$(starship init bash)"' "$BASHRC"
     append_if_missing 'starship init fish | source' "$FISH_CONF"
-    
+
     # Setup zoxide and atuin in user rc files
     append_if_missing 'eval "$(zoxide init zsh)"' "$ZSHRC"
+    append_if_missing 'eval "$(autin init zsh)"' "$ZSHRC"
     append_if_missing 'eval "$(atuin init bash)"' "$BASHRC"
     append_if_missing 'atuin init fish | source' "$FISH_CONF"
-    
-# Carapace completions setup
-if ! grep -q 'carapace _carapace' "$ZSHRC"; then
-    cat <<'EOF' >> "$ZSHRC"
+
+    # Carapace completions setup
+    if ! grep -q 'carapace _carapace' "$ZSHRC"; then
+        cat <<'EOF' >>"$ZSHRC"
 
 # Carapace completions
 export CARAPACE_BRIDGES="zsh,fish,bash,inshellisense"
@@ -262,9 +266,9 @@ EOF
     else
         color_echo "yellow" "Carapace already configured in .zshrc"
     fi
-# Carapace completions setup bash
-if ! grep -q 'carapace _carapace' "$BASHRC"; then
-    cat <<'EOF' >> "$BASHRC"
+    # Carapace completions setup bash
+    if ! grep -q 'carapace _carapace' "$BASHRC"; then
+        cat <<'EOF' >>"$BASHRC"
 
 # Carapace completions bash
 export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense' 
@@ -274,9 +278,9 @@ EOF
     else
         color_echo "yellow" "Carapace already configured in .bashrc"
     fi
-# Carapace completions setup fish
-if ! grep -q 'carapace _carapace' "$FISH_CONF"; then
-    cat <<'EOF' >> "$FISH_CONF"
+    # Carapace completions setup fish
+    if ! grep -q 'carapace _carapace' "$FISH_CONF"; then
+        cat <<'EOF' >>"$FISH_CONF"
 
 # Carapace completions
 set -Ux CARAPACE_BRIDGES 'zsh,fish,bash,inshellisense' # optional
@@ -294,24 +298,24 @@ EOF
 # Multimedia
 # ==============================
 install_multimedia() {
-    # Install multimedia codecs to enhance multimedia capabilities 
-    color_echo "yellow" "Installing multimedia codecs..." 
-    dnf swap ffmpeg-free ffmpeg --allowerasing -y 
-    dnf group install sound-and-video -y 
-    dnf update @multimedia --setopt="install_weak_deps=False" --exclude=PackageKit-gstreamer-plugin -y 
-    dnf update @sound-and-video -y 
-    color_echo "yellow" "Installing vaapi setup..." 
-    dnf_install ffmpeg-libs libva libva-utils  
-    dnf_install nvidia-vaapi-driver 
-    color_echo "yellow" "Adding firefox h264 support..." 
-    dnf_install openh264 gstreamer1-plugin-openh264 mozilla-openh264 
-    dnf config-manager setopt fedora-cisco-openh264.enabled=1 
-    color_echo "yellow" "Installing AMD Hardware Accelerated Codecs..." 
+    # Install multimedia codecs to enhance multimedia capabilities
+    color_echo "yellow" "Installing multimedia codecs..."
+    dnf swap ffmpeg-free ffmpeg --allowerasing -y
+    dnf group install sound-and-video -y
+    dnf update @multimedia --setopt="install_weak_deps=False" --exclude=PackageKit-gstreamer-plugin -y
+    dnf update @sound-and-video -y
+    color_echo "yellow" "Installing vaapi setup..."
+    dnf_install ffmpeg-libs libva libva-utils
+    dnf_install nvidia-vaapi-driver
+    color_echo "yellow" "Adding firefox h264 support..."
+    dnf_install openh264 gstreamer1-plugin-openh264 mozilla-openh264
+    dnf config-manager setopt fedora-cisco-openh264.enabled=1
+    color_echo "yellow" "Installing AMD Hardware Accelerated Codecs..."
     dnf_install mesa-dri-drivers mesa-vulkan-drivers vulkan-loader mesa-libGLU -y
-    dnf swap mesa-va-drivers mesa-va-drivers-freeworld -y 
-    dnf swap mesa-vdpau-drivers mesa-vdpau-drivers-freeworld -y 
-    dnf swap mesa-va-drivers.i686 mesa-va-drivers-freeworld.i686 -y 
-    dnf swap mesa-vdpau-drivers.i686 mesa-vdpau-drivers-freeworld.i686 -y 
+    dnf swap mesa-va-drivers mesa-va-drivers-freeworld -y
+    dnf swap mesa-vdpau-drivers mesa-vdpau-drivers-freeworld -y
+    #dnf swap mesa-va-drivers.i686 mesa-va-drivers-freeworld.i686 -y
+    #dnf swap mesa-vdpau-drivers.i686 mesa-vdpau-drivers-freeworld.i686 -y
 }
 
 # ==============================
@@ -348,12 +352,12 @@ install_fonts() {
 configure_dns() {
     DNS_CONF="/etc/systemd/resolved.conf.d/99-dns-over-tls.conf"
     replace_file "$DNS_CONF"
-    cat <<EOF > "$DNS_CONF"
+    cat <<EOF >"$DNS_CONF"
 [Resolve]
 DNS=1.1.1.2#security.cloudflare-dns.com 1.0.0.2#security.cloudflare-dns.com 2606:4700:4700::1112#security.cloudflare-dns.com 2606:4700:4700::1002#security.cloudflare-dns.com
 DNSOverTLS=yes
 EOF
-   color_echo "green" "DNS over TLS config written to $DNS_CONF"
+    color_echo "green" "DNS over TLS config written to $DNS_CONF"
 }
 
 # ==============================
@@ -395,14 +399,13 @@ log_message "Script started"
 #install_multimedia
 #install_apps
 #setup_zsh
-setup_cli
-# install_fonts
+#setup_cli
+install_fonts
 #configure_dns
-#cleanup_system
 #gnome_settings
+cleanup_system
 
 log_message "Setup complete"
 color_echo "green" "All steps completed. Enjoy your Fedora Workstation!"
 
 prompt_reboot
-
